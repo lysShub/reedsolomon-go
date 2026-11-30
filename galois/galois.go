@@ -50,19 +50,10 @@ func Pow(a, n byte) byte {
 	}
 }
 
-var (
-	mulVect    func(c byte, i, o []byte)
-	mulXorVect func(c byte, i, o []byte)
-	lastIndex  func(s []byte, v byte) int
-	xorVect    func(i, o []byte)
-)
-
 func MulVect(c byte, i, o []byte)    { mulVect(c, i, o) }
 func MulXorVect(c byte, i, o []byte) { mulXorVect(c, i, o) }
 func XorVect(i, o []byte)            { xorVect(i, o) }
 func LastIndex(s []byte, v byte) int { return lastIndex(s, v) }
-
-func init() { initialize() }
 func mulVect_go(c byte, i, o []byte) {
 	switch c {
 	case 0:
