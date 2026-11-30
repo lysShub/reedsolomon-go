@@ -3,9 +3,7 @@
 
 package galois
 
-func initialize() {
-	mulVect = mulVect_go
-	mulXorVect = mulXorVect_go
-	lastIndex = lastIndex_go
-	xorVect = xorVect_go
-}
+func mulVect(c byte, i, o []byte)    { mulVect_go(c, i, o) }
+func mulXorVect(c byte, i, o []byte) { mulXorVect_go(c, i, o) }
+func xorVect(i, o []byte)            { xorVect_go(i, o) }
+func lastIndex(s []byte, v byte) int { return lastIndex_go(s, v) }

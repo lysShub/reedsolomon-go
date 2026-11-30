@@ -9,18 +9,34 @@ import (
 	"golang.org/x/sys/cpu"
 )
 
-func initialize() {
-	if cpu.ARM64.HasASIMD {
-		mulVect = mulVect_simd
-		mulXorVect = mulXorVect_simd
-		lastIndex = lastIndex_simd
-		xorVect = xorVect_simd
+var useASIMD = cpu.ARM64.HasASIMD
+
+func mulVect(c byte, i, o []byte) {
+	if useASIMD {
+		mulVect_simd(c, i, o)
 	} else {
-		mulVect = mulVect_go
-		mulXorVect = mulXorVect_go
-		lastIndex = lastIndex_go
-		xorVect = xorVect_go
+		mulVect_go(c, i, o)
 	}
+}
+func mulXorVect(c byte, i, o []byte) {
+	if useASIMD {
+		mulXorVect_simd(c, i, o)
+	} else {
+		mulXorVect_go(c, i, o)
+	}
+}
+func xorVect(i, o []byte) {
+	if useASIMD {
+		xorVect_simd(i, o)
+	} else {
+		xorVect_go(i, o)
+	}
+}
+func lastIndex(s []byte, v byte) int {
+	if useASIMD {
+		return lastIndex_simd(s, v)
+	}
+	return lastIndex_go(s, v)
 }
 
 func maskToBits(m archsimd.Mask8x16) uint16 {
