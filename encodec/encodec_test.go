@@ -213,3 +213,14 @@ func Benchmark_decodeMatrix(b *testing.B) {
 		decodeMatrix(dst, int(groupsize), int(datasize), indexs)
 	}
 }
+
+func Test_encodeMatrixBuf_NoEscape(t *testing.T) {
+	const g, d = 8, 5
+	dst := make([]byte, g*d)
+	if n := testing.AllocsPerRun(1000, func() {
+		var buf [stackAlloc]byte
+		encodeMatrixBuf(dst, buf[:], g, d)
+	}); n != 0 {
+		t.Fatalf("encodeMatrixBuf forces buf to heap: %.1f allocs/run", n)
+	}
+}
