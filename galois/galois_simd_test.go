@@ -9,42 +9,37 @@ import (
 
 func Test_Vect(t *testing.T) {
 	t.Run("SIMD", func(t *testing.T) {
-		defer initialize()
-		mulVect = mulVect_simd
-		mulXorVect = mulXorVect_simd
-		lastIndex = lastIndex_simd
-		xorVect = xorVect_simd
-
-		test_vect(t)
+		test_vect(t, vectFuncs{
+			mulVect_simd,
+			mulXorVect_simd,
+			xorVect_simd,
+			lastIndex_simd,
+		})
 	})
-
 	t.Run("GO", func(t *testing.T) {
-		defer initialize()
-		mulVect = mulVect_go
-		mulXorVect = mulXorVect_go
-		lastIndex = lastIndex_go
-		xorVect = xorVect_go
-
-		test_vect(t)
+		test_vect(t, vectFuncs{
+			mulVect_go,
+			mulXorVect_go,
+			xorVect_go,
+			lastIndex_go,
+		})
 	})
 }
 
 func Benchmark_Vect_GO(b *testing.B) {
-	defer initialize()
-	mulVect = mulVect_go
-	mulXorVect = mulXorVect_go
-	lastIndex = lastIndex_go
-	xorVect = xorVect_go
-
-	bench_vect(b)
+	bench_vect(b, vectFuncs{
+		mulVect_go,
+		mulXorVect_go,
+		xorVect_go,
+		lastIndex_go,
+	})
 }
 
 func Benchmark_Vect_SIMD(b *testing.B) {
-	defer initialize()
-	mulVect = mulVect_simd
-	mulXorVect = mulXorVect_simd
-	lastIndex = lastIndex_simd
-	xorVect = xorVect_simd
-
-	bench_vect(b)
+	bench_vect(b, vectFuncs{
+		mulVect_simd,
+		mulXorVect_simd,
+		xorVect_simd,
+		lastIndex_simd,
+	})
 }

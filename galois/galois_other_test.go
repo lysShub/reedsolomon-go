@@ -8,19 +8,19 @@ import (
 )
 
 func Test_Vect_GO(t *testing.T) {
-	mulVect = mulVect_go
-	mulXorVect = mulXorVect_go
-	lastIndex = lastIndex_go
-	xorVect = xorVect_go
-
-	test_vect(t)
+	test_vect(t, vectFuncs{
+		mulVect_go,
+		mulXorVect_go,
+		xorVect_go,
+		lastIndex_go,
+	})
 }
 
 func Benchmark_Vect_GO(b *testing.B) {
-	mulVect = mulVect_go
-	mulXorVect = mulXorVect_go
-	lastIndex = lastIndex_go
-	xorVect = xorVect_go
-
-	bench_vect(b)
+	bench_vect(b, vectFuncs{
+		mulVect_go,
+		mulXorVect_go,
+		xorVect_go,
+		lastIndex_go,
+	})
 }

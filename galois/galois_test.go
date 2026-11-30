@@ -23,7 +23,14 @@ var testSize = []int{
 const benchMulC byte = 0b10101010
 const searchByte byte = 0b10101010
 
-func test_vect(t *testing.T) {
+type vectFuncs struct {
+	mulVect    func(c byte, i, o []byte)
+	mulXorVect func(c byte, i, o []byte)
+	xorVect    func(i, o []byte)
+	lastIndex  func(s []byte, v byte) int
+}
+
+func test_vect(t *testing.T, f vectFuncs) {
 	for _, n := range testSize {
 
 		t.Run(fmt.Sprintf("MulVect_%d", n), func(t *testing.T) {
@@ -31,7 +38,7 @@ func test_vect(t *testing.T) {
 			in := make([]byte, n)
 			out := make([]byte, n)
 			rand.Read(in)
-			MulVect(c, in, out)
+			f.mulVect(c, in, out)
 			for i := range in {
 				if out[i] != Mul(c, in[i]) {
 					t.Fatalf("n=%d i=%d mismatch", n, i)
@@ -46,7 +53,7 @@ func test_vect(t *testing.T) {
 			rand.Read(in)
 			rand.Read(out)
 			exp := append([]byte(nil), out...)
-			MulXorVect(c, in, out)
+			f.mulXorVect(c, in, out)
 			for i := range in {
 				if out[i] != exp[i]^Mul(c, in[i]) {
 					t.Fatalf("n=%d i=%d mismatch", n, i)
@@ -60,7 +67,7 @@ func test_vect(t *testing.T) {
 			rand.Read(in)
 			rand.Read(out)
 			exp := append([]byte(nil), out...)
-			XorVect(in, out)
+			f.xorVect(in, out)
 			for i := range in {
 				if out[i] != exp[i]^in[i] {
 					t.Fatalf("n=%d i=%d mismatch", n, i)
@@ -70,12 +77,12 @@ func test_vect(t *testing.T) {
 
 		t.Run(fmt.Sprintf("LastIndex_%d", n), func(t *testing.T) {
 			s := make([]byte, n)
-			if LastIndex(s, 0xff) != bytes.LastIndexByte(s, 0xff) {
+			if f.lastIndex(s, 0xff) != bytes.LastIndexByte(s, 0xff) {
 				t.Fatalf("n=%d mismatch", n)
 			}
 			for i := 0; i < n; i++ {
 				s[i] = 0xff
-				if LastIndex(s, 0xff) != bytes.LastIndexByte(s, 0xff) {
+				if f.lastIndex(s, 0xff) != bytes.LastIndexByte(s, 0xff) {
 					t.Fatalf("n=%d i=%d mismatch", n, i)
 				}
 			}
@@ -83,7 +90,7 @@ func test_vect(t *testing.T) {
 	}
 }
 
-func bench_vect(b *testing.B) {
+func bench_vect(b *testing.B, f vectFuncs) {
 	for _, n := range benchSizes {
 
 		b.Run(fmt.Sprintf("MulVect_%d", n), func(b *testing.B) {
@@ -91,7 +98,7 @@ func bench_vect(b *testing.B) {
 			b.SetBytes(int64(n))
 			b.ResetTimer()
 			for range b.N {
-				MulVect(benchMulC, i, o)
+				f.mulVect(benchMulC, i, o)
 			}
 		})
 
@@ -100,7 +107,7 @@ func bench_vect(b *testing.B) {
 			b.SetBytes(int64(n))
 			b.ResetTimer()
 			for range b.N {
-				MulXorVect(benchMulC, i, o)
+				f.mulXorVect(benchMulC, i, o)
 			}
 		})
 
@@ -109,7 +116,7 @@ func bench_vect(b *testing.B) {
 			b.SetBytes(int64(n))
 			b.ResetTimer()
 			for range b.N {
-				XorVect(i, o)
+				f.xorVect(i, o)
 			}
 		})
 
@@ -118,7 +125,7 @@ func bench_vect(b *testing.B) {
 			b.SetBytes(int64(n))
 			b.ResetTimer()
 			for range b.N {
-				LastIndex(s, searchByte)
+				f.lastIndex(s, searchByte)
 			}
 		})
 
