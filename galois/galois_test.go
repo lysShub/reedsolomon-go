@@ -186,3 +186,47 @@ func Test_Scal(t *testing.T) {
 		}
 	})
 }
+
+func Test_Vect_NoEscape(t *testing.T) {
+	var escapeSink byte
+	const escapeN = 1492
+
+	t.Run("MulVect", func(t *testing.T) {
+		if n := testing.AllocsPerRun(1000, func() {
+			var b [escapeN]byte
+			MulVect(2, b[:], b[:])
+			escapeSink ^= b[0]
+		}); n != 0 {
+			t.Fatalf("MulVect forces a local buffer to heap: %.1f allocs/run", n)
+		}
+	})
+
+	t.Run("MulXorVect", func(t *testing.T) {
+		if n := testing.AllocsPerRun(1000, func() {
+			var b [escapeN]byte
+			MulXorVect(3, b[:], b[:])
+			escapeSink ^= b[0]
+		}); n != 0 {
+			t.Fatalf("MulXorVect forces a local buffer to heap: %.1f allocs/run", n)
+		}
+	})
+
+	t.Run("XorVect", func(t *testing.T) {
+		if n := testing.AllocsPerRun(1000, func() {
+			var b [escapeN]byte
+			XorVect(b[:], b[:])
+			escapeSink ^= b[0]
+		}); n != 0 {
+			t.Fatalf("XorVect forces a local buffer to heap: %.1f allocs/run", n)
+		}
+	})
+	t.Run("LastIndex", func(t *testing.T) {
+		if n := testing.AllocsPerRun(1000, func() {
+			var b [escapeN]byte
+			_ = LastIndex(b[:], 0xff)
+			escapeSink ^= b[0]
+		}); n != 0 {
+			t.Fatalf("LastIndex forces a local buffer to heap: %.1f allocs/run", n)
+		}
+	})
+}
