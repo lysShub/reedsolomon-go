@@ -6,7 +6,7 @@ import (
 	"github.com/lysShub/reedsolomon-go/galois"
 )
 
-type Matrix []byte
+type Matrix []byte // row-major matrix
 
 func (m Matrix) Row(rowi, cols int) []byte {
 	return m[rowi*cols : (rowi+1)*cols]
@@ -83,69 +83,21 @@ func delRows(m Matrix, rows int, idxs ...int) int {
 	return w
 }
 
-// invert calculate m's invert-matrix
+// invert calculate m's invert-matrix into dst.
+// dst and m are n*n; work must hold at least n*n bytes.
 func invert(dst, work, m Matrix, n int) {
+	a := work[:n*n]
+	copy(a, m[:n*n])
+
+	clear(dst[:n*n])
 	for r := 0; r < n; r++ {
-		wr := work.Row(r, 2*n)
-		copy(wr, m.Row(r, n))
-		clear(wr[n:])
-		wr[n+r] = 1
+		dst[r*n+r] = 1
 	}
-	gaussianElimination(work, n)
-	for r := 0; r < n; r++ {
-		copy(dst.Row(r, n), work.Row(r, 2*n)[n:])
-	}
+
+	eliminate(a, dst[:n*n], n)
 }
-
-func gaussianElimination(m Matrix, rows int) {
-	cols := len(m) / rows
-	for r := 0; r < rows; r++ {
-		row := m.Row(r, cols)
-		if row[r] == 0 {
-			for r2 := r + 1; r2 < rows; r2++ {
-				if m[r2*cols+r] != 0 {
-					swapRow(m, rows, r, r2)
-					row = m.Row(r, cols)
-					break
-				}
-			}
-		}
-		if row[r] == 0 {
-			panic("")
-		}
-
-		if row[r] != 1 {
-			q := galois.Div(1, row[r])
-			galois.MulVect(q, row[r:], row[r:])
-		}
-		for r2 := r + 1; r2 < rows; r2++ {
-			row2 := m.Row(r2, cols)
-			q := row2[r]
-			if q != 0 {
-				galois.MulXorVect(q, row[r:], row2[r:])
-			}
-		}
-	}
-
-	for r := 0; r < rows; r++ {
-		row := m.Row(r, cols)
-		for r2 := 0; r2 < r; r2++ {
-			row2 := m.Row(r2, cols)
-			q := row2[r]
-			if q != 0 {
-				galois.MulXorVect(q, row[r:], row2[r:])
-			}
-		}
-	}
-}
-
-// Eliminate solves a*x = b over GF(2^8), in place.
-// a is a rows×rows row-major matrix (stride rows) and is reduced to identity.
-// b holds rows row-slices of equal length; on return b[u] holds the solution
-// for variable u.
-func Eliminate(a Matrix, b [][]byte) {
-	rows := len(b)
-	bcols := len(b[0])
+func eliminate(a, b Matrix, rows int) {
+	bcols := len(b) / rows
 	for r := 0; r < rows; r++ {
 		p := r
 		for p < rows && a.Row(p, rows)[r] == 0 {
@@ -156,12 +108,13 @@ func Eliminate(a Matrix, b [][]byte) {
 		}
 		if p != r {
 			swapRow(a, rows, r, p)
-			b[r], b[p] = b[p], b[r]
+			swapRow(b, rows, r, p)
 		}
 		arow := a.Row(r, rows)
+		brow := b.Row(r, bcols)
 		if q := galois.Div(1, arow[r]); q != 1 {
-			galois.MulVect(q, arow[r:], arow[r:])
-			galois.MulVect(q, b[r][:bcols], b[r][:bcols])
+			galois.MulVectGo(q, arow[r:], arow[r:])
+			galois.MulVect(q, brow, brow)
 		}
 		for r2 := 0; r2 < rows; r2++ {
 			if r2 == r {
@@ -169,9 +122,15 @@ func Eliminate(a Matrix, b [][]byte) {
 			}
 			ar2 := a.Row(r2, rows)
 			if f := ar2[r]; f != 0 {
-				galois.MulXorVect(f, arow[r:], ar2[r:])
-				galois.MulXorVect(f, b[r][:bcols], b[r2][:bcols])
+				galois.MulXorVectGo(f, arow[r:], ar2[r:])
+				galois.MulXorVect(f, brow, b.Row(r2, bcols))
 			}
 		}
 	}
 }
+
+// Eliminate solves a*x = b over GF(2^8), in place.
+//
+//	a: is a rows×rows matrix and is reduced to identity.
+//	b: is rows×bcols (bcols = len(b)/rows); on return b holds x.
+func Eliminate(a, b Matrix, rows int) { eliminate(a, b, rows) }

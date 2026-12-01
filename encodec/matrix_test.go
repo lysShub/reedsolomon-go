@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/lysShub/bytespool-go"
+	"github.com/lysShub/reedsolomon-go/galois"
 )
 
 func fromRows(rows [][]byte) []byte {
@@ -178,5 +179,62 @@ func Test_Matrix(t *testing.T) {
 		if rows != 0 {
 			t.Fatalf("Rows = %d, want 0", rows)
 		}
+	})
+}
+
+func Test_Eliminate(t *testing.T) {
+	// check compares Eliminate(A, B) against the reference X = A^-1 * B.
+	check := func(t *testing.T, a, b []byte, m, n int) {
+		work := make([]byte, 2*m*m)
+		inv := make([]byte, m*m)
+		invert(inv, work, append([]byte(nil), a...), m)
+		xref := make([]byte, m*n)
+		mul(xref, inv, m, b, m)
+
+		got := append([]byte(nil), b...)
+		Eliminate(append([]byte(nil), a...), got, m)
+		if !bytes.Equal(got, xref) {
+			t.Fatalf("Eliminate mismatch\nact =%v\nwant=%v", got, xref)
+		}
+	}
+
+	t.Run("identity", func(t *testing.T) {
+		const m, n = 3, 4
+		a := []byte{1, 0, 0, 0, 1, 0, 0, 0, 1}
+		b := []byte{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12}
+		check(t, a, b, m, n)
+	})
+
+	t.Run("swap", func(t *testing.T) {
+		const m, n = 2, 3
+		a := []byte{0, 1, 1, 1}
+		b := []byte{1, 2, 3, 4, 5, 6}
+		check(t, a, b, m, n)
+	})
+
+	t.Run("vandermonde", func(t *testing.T) {
+		const n = 6
+		for _, m := range []int{2, 3, 5} {
+			a := make([]byte, m*m)
+			for i := 0; i < m; i++ {
+				for j := 0; j < m; j++ {
+					a[i*m+j] = galois.Pow(byte(i+1), byte(j))
+				}
+			}
+			b := make([]byte, m*n)
+			for i := range b {
+				b[i] = byte(i*7 + m)
+			}
+			check(t, a, b, m, n)
+		}
+	})
+
+	t.Run("singular", func(t *testing.T) {
+		defer func() {
+			if recover() == nil {
+				t.Fatal("expected panic for singular matrix")
+			}
+		}()
+		Eliminate(make([]byte, 4), make([]byte, 6), 2)
 	})
 }
