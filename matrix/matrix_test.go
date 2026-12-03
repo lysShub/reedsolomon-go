@@ -1,4 +1,4 @@
-package encodec
+package matrix
 
 import (
 	"bytes"

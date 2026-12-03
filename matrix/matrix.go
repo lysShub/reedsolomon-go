@@ -1,4 +1,4 @@
-package encodec
+package matrix
 
 import (
 	"github.com/lysShub/bytespool-go"

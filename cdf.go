@@ -9,10 +9,6 @@ func ReedsolomonPL(groupsize, datasize int, pl float64) float64 {
 	return receivedPacketLossRate(datasize, groupsize-datasize, pl)
 }
 
-/*
-  ====================== deepseek generate ============================
-*/
-
 func receivedPacketLossRate(datasize, paritysize int, pl float64) float64 {
 	n := datasize
 	k := paritysize

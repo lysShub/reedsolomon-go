@@ -5,8 +5,8 @@ import (
 	"slices"
 
 	"github.com/lysShub/debug-go"
-	"github.com/lysShub/reedsolomon-go/encodec"
 	"github.com/lysShub/reedsolomon-go/galois"
+	"github.com/lysShub/reedsolomon-go/matrix"
 )
 
 type Para struct {
@@ -34,10 +34,10 @@ func Encode(para Para, data []byte, idx uint8, parity [][]byte) {
 	}
 	parity = parity[:para.Paritysize()]
 
-	matrix := Cache.matrix(para)
+	v := Cache.matrix(para)
 	for i, p := range parity {
 		// row: i  col: idx
-		c := matrix[int(i)*int(para.Datasize)+int(idx)]
+		c := v[int(i)*int(para.Datasize)+int(idx)]
 
 		if idx == 0 {
 			galois.MulVect(c, data, p)
@@ -86,8 +86,8 @@ func Reconst(para Para, blocks [][]byte, indexs []uint8, reconst [][]byte) int {
 	}
 	reconst = reconst[:m]
 
-	// matrix 编解码矩阵, paritysize 行 datasize 列
-	var matrix = Cache.matrix(para)
+	// v 编解码矩阵, paritysize 行 datasize 列
+	var v = Cache.matrix(para)
 
 	// 残差写进 reconst：reconst[i] = parity_t - Σ已知数据贡献
 	for i := 0; i < m; i++ {
@@ -96,7 +96,7 @@ func Reconst(para Para, blocks [][]byte, indexs []uint8, reconst [][]byte) int {
 
 		row := (int(indexs[pidx+i]) - d) * d
 		for j := 0; j < pidx; j++ {
-			galois.MulXorVect(matrix[row+int(indexs[j])], blocks[j], r)
+			galois.MulXorVect(v[row+int(indexs[j])], blocks[j], r)
 		}
 	}
 
@@ -106,19 +106,19 @@ func Reconst(para Para, blocks [][]byte, indexs []uint8, reconst [][]byte) int {
 		var buf [512]byte
 		a = buf[:an]
 	} else {
-		buf := encodec.Pooler.Get(an)
+		buf := matrix.Pooler.Get(an)
 		a = buf[:an]
-		defer encodec.Pooler.Put(buf)
+		defer matrix.Pooler.Put(buf)
 	}
 	for i := 0; i < m; i++ {
 		var row = (int(indexs[pidx+i]) - d) * d
 		for j := 0; j < m; j++ {
-			a[i*m+j] = matrix[row+missing[j]]
+			a[i*m+j] = v[row+missing[j]]
 		}
 	}
 
 	// 用 A 与 reconst 里的残差原地解 A·X = 残差：消元后 A=I，reconst 即 X。
-	encodec.Eliminate(a, reconst, n)
+	matrix.Eliminate(a, reconst, n)
 	return m
 }
 
