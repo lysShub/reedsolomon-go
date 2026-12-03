@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/lysShub/bytespool-go"
+	"github.com/lysShub/debug-go"
 )
 
 func Test_Encodec(t *testing.T) {
@@ -214,13 +215,31 @@ func Benchmark_decodeMatrix(b *testing.B) {
 	}
 }
 
-func Test_encodeMatrixBuf_NoEscape(t *testing.T) {
-	const g, d = 8, 5
-	dst := make([]byte, g*d)
-	if n := testing.AllocsPerRun(1000, func() {
-		var buf [stackAlloc]byte
-		encodeMatrixBuf(dst, buf[:], g, d)
-	}); n != 0 {
-		t.Fatalf("encodeMatrixBuf forces buf to heap: %.1f allocs/run", n)
+func Test_NoEscape(t *testing.T) {
+	if debug.Debug() {
+		t.Skip("bytespool debug instrumentation allocates")
+	}
+
+	tests := []struct {
+		name   string
+		g, d   int
+		branch string
+	}{
+		{"stack", 8, 5, "stack"},
+		{"pool", 50, 20, "pool"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if total := tt.g*tt.d + 4*tt.d*tt.d; (total <= stackAlloc) != (tt.branch == "stack") {
+				t.Fatalf("g=%d d=%d total=%d does not hit %s branch", tt.g, tt.d, total, tt.branch)
+			}
+
+			dst := make([]byte, tt.g*tt.d)
+			if n := testing.AllocsPerRun(1000, func() {
+				encodeMatrix(dst, tt.g, tt.d)
+			}); n != 0 {
+				t.Fatalf("encodeMatrix(%d, %d) allocs/run = %.1f, want 0", tt.g, tt.d, n)
+			}
+		})
 	}
 }

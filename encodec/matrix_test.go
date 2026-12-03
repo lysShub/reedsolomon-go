@@ -182,6 +182,16 @@ func Test_Matrix(t *testing.T) {
 	})
 }
 
+// splitRows splits an m*n row-major matrix into m row slices of length n.
+func splitRows(flat []byte, m, n int) [][]byte {
+	rows := make([][]byte, m)
+	for i := range rows {
+		rows[i] = make([]byte, n)
+		copy(rows[i], flat[i*n:(i+1)*n])
+	}
+	return rows
+}
+
 func Test_Eliminate(t *testing.T) {
 	// check compares Eliminate(A, B) against the reference X = A^-1 * B.
 	check := func(t *testing.T, a, b []byte, m, n int) {
@@ -191,10 +201,10 @@ func Test_Eliminate(t *testing.T) {
 		xref := make([]byte, m*n)
 		mul(xref, inv, m, b, m)
 
-		got := append([]byte(nil), b...)
-		Eliminate(append([]byte(nil), a...), got, m)
-		if !bytes.Equal(got, xref) {
-			t.Fatalf("Eliminate mismatch\nact =%v\nwant=%v", got, xref)
+		got := splitRows(b, m, n)
+		Eliminate(append([]byte(nil), a...), got, n)
+		if act := fromRows(got); !bytes.Equal(act, xref) {
+			t.Fatalf("Eliminate mismatch\nact =%v\nwant=%v", act, xref)
 		}
 	}
 
@@ -235,6 +245,6 @@ func Test_Eliminate(t *testing.T) {
 				t.Fatal("expected panic for singular matrix")
 			}
 		}()
-		Eliminate(make([]byte, 4), make([]byte, 6), 2)
+		Eliminate(make([]byte, 4), splitRows(make([]byte, 6), 2, 3), 3)
 	})
 }

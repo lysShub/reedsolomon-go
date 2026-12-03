@@ -84,20 +84,28 @@ func delRows(m Matrix, rows int, idxs ...int) int {
 }
 
 // invert calculate m's invert-matrix into dst.
-// dst and m are n*n; work must hold at least n*n bytes.
+// dst and m are n*n; work must hold at least 2*n*n bytes.
 func invert(dst, work, m Matrix, n int) {
 	a := work[:n*n]
 	copy(a, m[:n*n])
 
-	clear(dst[:n*n])
-	for r := 0; r < n; r++ {
-		dst[r*n+r] = 1
+	b := work[n*n : 2*n*n]
+	clear(b)
+	var rows [255][]byte
+	for i := range n {
+		r := b.Row(i, n)
+		r[i] = 1
+		rows[i] = r
 	}
 
-	eliminate(a, dst[:n*n], n)
+	eliminate(a, rows[:n], n)
+
+	for r := 0; r < n; r++ {
+		copy(dst.Row(r, n), rows[r])
+	}
 }
-func eliminate(a, b Matrix, rows int) {
-	bcols := len(b) / rows
+func eliminate(a Matrix, b [][]byte, bcols int) {
+	rows := len(b)
 	for r := 0; r < rows; r++ {
 		p := r
 		for p < rows && a.Row(p, rows)[r] == 0 {
@@ -108,13 +116,12 @@ func eliminate(a, b Matrix, rows int) {
 		}
 		if p != r {
 			swapRow(a, rows, r, p)
-			swapRow(b, rows, r, p)
+			b[r], b[p] = b[p], b[r]
 		}
 		arow := a.Row(r, rows)
-		brow := b.Row(r, bcols)
 		if q := galois.Div(1, arow[r]); q != 1 {
 			galois.MulVectGo(q, arow[r:], arow[r:])
-			galois.MulVect(q, brow, brow)
+			galois.MulVect(q, b[r][:bcols], b[r][:bcols])
 		}
 		for r2 := 0; r2 < rows; r2++ {
 			if r2 == r {
@@ -123,7 +130,7 @@ func eliminate(a, b Matrix, rows int) {
 			ar2 := a.Row(r2, rows)
 			if f := ar2[r]; f != 0 {
 				galois.MulXorVectGo(f, arow[r:], ar2[r:])
-				galois.MulXorVect(f, brow, b.Row(r2, bcols))
+				galois.MulXorVect(f, b[r][:bcols], b[r2][:bcols])
 			}
 		}
 	}
@@ -132,5 +139,6 @@ func eliminate(a, b Matrix, rows int) {
 // Eliminate solves a*x = b over GF(2^8), in place.
 //
 //	a: is a rows×rows matrix and is reduced to identity.
-//	b: is rows×bcols (bcols = len(b)/rows); on return b holds x.
-func Eliminate(a, b Matrix, rows int) { eliminate(a, b, rows) }
+//	b: is rows row-slices of length >= bcols; on return b[u] is the solution
+//	   for variable u (rows may be permuted by pivoting).
+func Eliminate(a Matrix, b [][]byte, bcols int) { eliminate(a, b, bcols) }

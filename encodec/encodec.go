@@ -7,9 +7,7 @@ import (
 	"github.com/lysShub/debug-go"
 )
 
-type pooler bytespool.Pooler[[]byte, byte]
-
-var Pooler pooler = bytespool.Pool[[]byte, byte]{}
+var Pooler bytespool.Pool[[]byte, byte]
 
 func Encodec(matrix []byte, grousize, datasize uint8, idxs ...uint8) int {
 	g, d := int(grousize), int(datasize)
