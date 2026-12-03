@@ -6,14 +6,14 @@ import (
 	"github.com/lysShub/reedsolomon-go/galois"
 )
 
-type Matrix []byte // row-major matrix
+type matrix []byte // row-major matrix
 
-func (m Matrix) Row(rowi, cols int) []byte {
+func (m matrix) Row(rowi, cols int) []byte {
 	return m[rowi*cols : (rowi+1)*cols]
 }
 
 // vandermonde create a vandermonde-matrix
-func vandermonde(dst Matrix, rows int) {
+func vandermonde(dst matrix, rows int) {
 	cols := len(dst) / rows
 	for rowi := 0; rowi < rows; rowi++ {
 		row := dst.Row(rowi, cols)
@@ -24,7 +24,7 @@ func vandermonde(dst Matrix, rows int) {
 }
 
 // sub extract sub-matrix from m
-func sub(dst, m Matrix, rows int, rmin, cmin, rmax, cmax int) {
+func sub(dst, m matrix, rows int, rmin, cmin, rmax, cmax int) {
 	cols := len(m) / rows
 	w := cmax - cmin
 	for ri := rmin; ri < rmax; ri++ {
@@ -32,7 +32,7 @@ func sub(dst, m Matrix, rows int, rmin, cmin, rmax, cmax int) {
 	}
 }
 
-func mul(dst, l Matrix, lrows int, r Matrix, rrows int) {
+func mul(dst, l matrix, lrows int, r matrix, rrows int) {
 	lcols := len(l) / lrows
 	rcols := len(r) / rrows
 	for i := 0; i < lrows; i++ {
@@ -44,7 +44,7 @@ func mul(dst, l Matrix, lrows int, r Matrix, rrows int) {
 	}
 }
 
-func mulColSum(m Matrix, rows int, s []byte, c int) (sum byte) {
+func mulColSum(m matrix, rows int, s []byte, c int) (sum byte) {
 	mCols := len(m) / rows
 	for j, e := range s {
 		v := galois.Mul(e, m.Row(j, mCols)[c])
@@ -53,7 +53,7 @@ func mulColSum(m Matrix, rows int, s []byte, c int) (sum byte) {
 	return sum
 }
 
-func swapRow(m Matrix, rows int, r1, r2 int) {
+func swapRow(m matrix, rows int, r1, r2 int) {
 	if r1 == r2 {
 		return
 	}
@@ -65,7 +65,7 @@ func swapRow(m Matrix, rows int, r1, r2 int) {
 	}
 }
 
-func delRows(m Matrix, rows int, idxs ...int) int {
+func delRows(m matrix, rows int, idxs ...int) int {
 	if len(idxs) == 0 {
 		return rows
 	}
@@ -85,7 +85,7 @@ func delRows(m Matrix, rows int, idxs ...int) int {
 
 // invert calculate m's invert-matrix into dst.
 // dst and m are n*n; work must hold at least 2*n*n bytes.
-func invert(dst, work, m Matrix, n int) {
+func invert(dst, work, m matrix, n int) {
 	a := work[:n*n]
 	copy(a, m[:n*n])
 
@@ -104,7 +104,7 @@ func invert(dst, work, m Matrix, n int) {
 		copy(dst.Row(r, n), rows[r])
 	}
 }
-func eliminate(a Matrix, b [][]byte, bcols int) {
+func eliminate(a matrix, b [][]byte, bcols int) {
 	rows := len(b)
 	for r := 0; r < rows; r++ {
 		p := r
@@ -141,4 +141,4 @@ func eliminate(a Matrix, b [][]byte, bcols int) {
 //	a: is a rows×rows matrix and is reduced to identity.
 //	b: is rows row-slices of length >= bcols; on return b[u] is the solution
 //	   for variable u (rows may be permuted by pivoting).
-func Eliminate(a Matrix, b [][]byte, bcols int) { eliminate(a, b, bcols) }
+func Eliminate(a matrix, b [][]byte, bcols int) { eliminate(a, b, bcols) }

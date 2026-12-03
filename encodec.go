@@ -1,10 +1,8 @@
 package reedsolomon
 
 import (
-	"strings"
 	"sync"
 	"sync/atomic"
-	"unsafe"
 
 	"github.com/lysShub/reedsolomon-go/encodec"
 )
@@ -16,7 +14,7 @@ type cache struct {
 	count atomic.Uint64 // max count
 	mu    sync.RWMutex
 	bytes int
-	m     map[cachekey]*cacheval
+	m     map[Para]*cacheval
 }
 
 func newCache(cacheSize int) *cache {
@@ -25,7 +23,7 @@ func newCache(cacheSize int) *cache {
 	}
 	return &cache{
 		limit: cacheSize,
-		m:     map[cachekey]*cacheval{},
+		m:     map[Para]*cacheval{},
 	}
 }
 
@@ -46,10 +44,9 @@ func (c *cache) Release() {
 	c.count.Store(0)
 }
 
-func (c *cache) matrix(para Para, idxs ...uint8) []byte {
-	key := cachekey{para: para, indexs: newIndexs(idxs)}
+func (c *cache) matrix(para Para) []byte {
 	c.mu.RLock()
-	val := c.m[key]
+	val := c.m[para]
 	c.mu.RUnlock()
 	if val != nil {
 		cnt := val.count.Add(1)
@@ -59,20 +56,16 @@ func (c *cache) matrix(para Para, idxs ...uint8) []byte {
 
 	c.mu.Lock()
 	{
-		if v, ok := c.m[key]; ok {
+		if v, ok := c.m[para]; ok {
 			val = v
 		} else {
-			val = newCacheval(para, idxs)
+			val = newCacheval(para)
 			c.bytes += len(val.m)
 			if c.bytes > c.limit+c.limit/8 {
 				c.rotate()
 			}
 
-			c.m[cachekey{
-				para: para,
-				// [newIndexs] is referenced underlying memory, must clone
-				indexs: indexs(strings.Clone(string(key.indexs))),
-			}] = val
+			c.m[para] = val
 		}
 	}
 	c.mu.Unlock()
@@ -97,25 +90,9 @@ type cacheval struct {
 	count atomic.Uint64
 }
 
-func newCacheval(para Para, idxs []uint8) *cacheval {
+func newCacheval(para Para) *cacheval {
 	buf := encodec.Pooler.Get(int(para.Groupsize) * int(para.Datasize))
-	n := encodec.Encodec(buf, para.Groupsize, para.Datasize, idxs...)
+	n := encodec.Matrix(buf, para.Groupsize, para.Datasize)
 	return &cacheval{m: buf[:n]}
 }
 func (c *cacheval) release() { encodec.Pooler.Put(c.m) }
-
-type indexs string
-
-func newIndexs(idxs []uint8) indexs {
-	if len(idxs) == 0 {
-		return ""
-	}
-	const word = unsafe.Sizeof(idxs[0])
-	ptr := (*byte)(unsafe.Pointer(unsafe.SliceData(idxs)))
-	return indexs(unsafe.String(ptr, len(idxs)*int(word)))
-}
-
-type cachekey struct {
-	para   Para
-	indexs indexs // only decodeMatrix
-}
