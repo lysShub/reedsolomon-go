@@ -106,7 +106,7 @@ func invert(dst, work, m matrix, n int) {
 }
 
 func eliminate(a matrix, b [][]byte, bcols int) {
-	const small = 32
+	const small = 64
 
 	rows := len(b)
 	switch {

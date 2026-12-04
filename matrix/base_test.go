@@ -239,12 +239,51 @@ func Test_Eliminate(t *testing.T) {
 		}
 	})
 
-	t.Run("singular", func(t *testing.T) {
-		defer func() {
-			if recover() == nil {
-				t.Fatal("expected panic for singular matrix")
+	t.Run("scalar-vector-paths", func(t *testing.T) {
+		for _, tc := range []struct{ m, n int }{
+			{3, 128},
+			{80, 8},
+			{80, 128},
+		} {
+			m, n := tc.m, tc.n
+			a := make([]byte, m*m)
+			for i := 0; i < m; i++ {
+				for j := 0; j < m; j++ {
+					a[i*m+j] = galois.Pow(byte(i+1), byte(j))
+				}
 			}
-		}()
-		Eliminate(make([]byte, 4), splitRows(make([]byte, 6), 2, 3), 3)
+			b := make([]byte, m*n)
+			for i := range b {
+				b[i] = byte(i*7 + m)
+			}
+			check(t, a, b, m, n)
+
+			sw := make([]byte, m*m)
+			for i := 0; i < m; i++ {
+				sw[i*m+i] = 1
+			}
+			sw[0], sw[1] = sw[1], sw[0]
+			sw[m], sw[m+1] = sw[m+1], sw[m]
+			check(t, sw, b, m, n)
+		}
+	})
+
+	t.Run("singular", func(t *testing.T) {
+		for _, tc := range []struct{ m, n int }{
+			{2, 3},
+			{3, 128},
+			{80, 8},
+			{80, 128},
+		} {
+			m, n := tc.m, tc.n
+			func() {
+				defer func() {
+					if recover() == nil {
+						t.Fatalf("m=%d n=%d: expected panic for singular matrix", m, n)
+					}
+				}()
+				Eliminate(make([]byte, m*m), splitRows(make([]byte, m*n), m, n), n)
+			}()
+		}
 	})
 }
