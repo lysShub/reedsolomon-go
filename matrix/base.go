@@ -104,33 +104,151 @@ func invert(dst, work, m matrix, n int) {
 		copy(dst.Row(r, n), rows[r])
 	}
 }
+
 func eliminate(a matrix, b [][]byte, bcols int) {
+	const small = 32
+
 	rows := len(b)
-	for r := 0; r < rows; r++ {
-		p := r
-		for p < rows && a.Row(p, rows)[r] == 0 {
-			p++
-		}
-		if p == rows {
-			panic("singular matrix")
-		}
-		if p != r {
-			swapRow(a, rows, r, p)
-			b[r], b[p] = b[p], b[r]
-		}
-		arow := a.Row(r, rows)
-		if q := galois.Div(1, arow[r]); q != 1 {
-			galois.MulVectGo(q, arow[r:], arow[r:])
-			galois.MulVect(q, b[r][:bcols], b[r][:bcols])
-		}
-		for r2 := 0; r2 < rows; r2++ {
-			if r2 == r {
-				continue
+	switch {
+	case rows <= small && bcols <= small:
+		for r := 0; r < rows; r++ {
+			p := r
+			for p < rows && a.Row(p, rows)[r] == 0 {
+				p++
 			}
-			ar2 := a.Row(r2, rows)
-			if f := ar2[r]; f != 0 {
-				galois.MulXorVectGo(f, arow[r:], ar2[r:])
-				galois.MulXorVect(f, b[r][:bcols], b[r2][:bcols])
+			if p == rows {
+				panic("singular matrix")
+			}
+			if p != r {
+				swapRow(a, rows, r, p)
+				b[r], b[p] = b[p], b[r]
+			}
+			arow := a.Row(r, rows)
+			brow := b[r]
+			if q := galois.Div(1, arow[r]); q != 1 {
+				for c := r; c < rows; c++ {
+					arow[c] = galois.Mul(arow[c], q)
+				}
+				for c := 0; c < bcols; c++ {
+					brow[c] = galois.Mul(brow[c], q)
+				}
+			}
+			for r2 := 0; r2 < rows; r2++ {
+				if r2 == r {
+					continue
+				}
+				ar2 := a.Row(r2, rows)
+				if f := ar2[r]; f != 0 {
+					for c := r; c < rows; c++ {
+						ar2[c] ^= galois.Mul(f, arow[c])
+					}
+					br2 := b[r2]
+					for c := 0; c < bcols; c++ {
+						br2[c] ^= galois.Mul(f, brow[c])
+					}
+				}
+			}
+		}
+
+	case rows <= small:
+		for r := 0; r < rows; r++ {
+			p := r
+			for p < rows && a.Row(p, rows)[r] == 0 {
+				p++
+			}
+			if p == rows {
+				panic("singular matrix")
+			}
+			if p != r {
+				swapRow(a, rows, r, p)
+				b[r], b[p] = b[p], b[r]
+			}
+			arow := a.Row(r, rows)
+			brow := b[r]
+			if q := galois.Div(1, arow[r]); q != 1 {
+				for c := r; c < rows; c++ {
+					arow[c] = galois.Mul(arow[c], q)
+				}
+				galois.MulVect(q, brow[:bcols], brow[:bcols])
+			}
+			for r2 := 0; r2 < rows; r2++ {
+				if r2 == r {
+					continue
+				}
+				ar2 := a.Row(r2, rows)
+				if f := ar2[r]; f != 0 {
+					for c := r; c < rows; c++ {
+						ar2[c] ^= galois.Mul(f, arow[c])
+					}
+					galois.MulXorVect(f, brow[:bcols], b[r2][:bcols])
+				}
+			}
+		}
+
+	case bcols <= small:
+		for r := 0; r < rows; r++ {
+			p := r
+			for p < rows && a.Row(p, rows)[r] == 0 {
+				p++
+			}
+			if p == rows {
+				panic("singular matrix")
+			}
+			if p != r {
+				swapRow(a, rows, r, p)
+				b[r], b[p] = b[p], b[r]
+			}
+			arow := a.Row(r, rows)
+			brow := b[r]
+			if q := galois.Div(1, arow[r]); q != 1 {
+				galois.MulVect(q, arow[r:], arow[r:])
+				for c := 0; c < bcols; c++ {
+					brow[c] = galois.Mul(brow[c], q)
+				}
+			}
+			for r2 := 0; r2 < rows; r2++ {
+				if r2 == r {
+					continue
+				}
+				ar2 := a.Row(r2, rows)
+				if f := ar2[r]; f != 0 {
+					galois.MulXorVect(f, arow[r:], ar2[r:])
+					br2 := b[r2]
+					for c := 0; c < bcols; c++ {
+						br2[c] ^= galois.Mul(f, brow[c])
+					}
+				}
+			}
+		}
+
+	default:
+		for r := 0; r < rows; r++ {
+			p := r
+			for p < rows && a.Row(p, rows)[r] == 0 {
+				p++
+			}
+			if p == rows {
+				panic("singular matrix")
+			}
+			if p != r {
+				swapRow(a, rows, r, p)
+				b[r], b[p] = b[p], b[r]
+			}
+			arow := a.Row(r, rows)
+			brow := b[r]
+			if q := galois.Div(1, arow[r]); q != 1 {
+				galois.MulVect(q, arow[r:], arow[r:])
+				galois.MulVect(q, brow[:bcols], brow[:bcols])
+			}
+			for r2 := 0; r2 < rows; r2++ {
+				if r2 == r {
+					continue
+				}
+				ar2 := a.Row(r2, rows)
+				if f := ar2[r]; f != 0 {
+					galois.MulXorVect(f, arow[r:], ar2[r:])
+					galois.MulXorVect(f, brow[:bcols], b[r2][:bcols])
+				}
 			}
 		}
 	}
