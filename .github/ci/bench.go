@@ -10,16 +10,18 @@ import (
 )
 
 type row struct {
-	name  string
-	delta float64
-	speed float64
-	ns    float64
+	name    string
+	delta   float64
+	speed   float64
+	ns      float64
+	removed bool
 }
 
 func runBench(masterDir, mergeDir, name, benchtime string, threshold float64, maxRetry int) bool {
 	const masterTxt, mergeTxt = "master.txt", "merge.txt"
 	args := []string{"test", "-run=^$", "-bench=Benchmark", "-benchmem", "-count=1", "-benchtime=" + benchtime, "./..."}
 
+	var lastBody string
 	for attempt := 0; attempt <= maxRetry; attempt++ {
 		var (
 			body string
@@ -43,6 +45,7 @@ func runBench(masterDir, mergeDir, name, benchtime string, threshold float64, ma
 			}
 
 			body, over, pass = compareBench(masterTxt, mergeTxt, threshold)
+			lastBody = body
 			if len(over) > 0 {
 				fmt.Println("\nover threshold:")
 				for _, l := range over {
@@ -59,6 +62,7 @@ func runBench(masterDir, mergeDir, name, benchtime string, threshold float64, ma
 			return true
 		}
 	}
+	fmt.Fprint(os.Stderr, lastBody)
 	return false
 }
 
@@ -80,11 +84,11 @@ func compareBench(masterPath, mergePath string, threshold float64) (string, []st
 		rns, rOk := merge[name]
 		switch {
 		case !mOk:
-			rows = append(rows, row{name, +100, rns.mbps, rns.ns})
+			rows = append(rows, row{name: name, delta: +100, speed: rns.mbps, ns: rns.ns})
 		case !rOk:
-			rows = append(rows, row{name, -100, 0, 0})
+			rows = append(rows, row{name: name, removed: true})
 		default:
-			rows = append(rows, row{name, (mns.ns - rns.ns) / mns.ns * 100, rns.mbps, rns.ns})
+			rows = append(rows, row{name: name, delta: (mns.ns - rns.ns) / mns.ns * 100, speed: rns.mbps, ns: rns.ns})
 		}
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].name < rows[j].name })
@@ -101,9 +105,13 @@ func compareBench(masterPath, mergePath string, threshold float64) (string, []st
 		over []string
 	)
 	for _, r := range rows {
-		line := fmt.Sprintf("%-*s  %12s  %+.2f%%\n", max, r.name, formatMetric(r.speed, r.ns), r.delta)
+		delta := fmt.Sprintf("%+.2f%%", r.delta)
+		if r.removed {
+			delta = "removed"
+		}
+		line := fmt.Sprintf("%-*s  %12s  %s\n", max, r.name, formatMetric(r.speed, r.ns), delta)
 		fmt.Fprint(&b, line)
-		if r.delta < threshold {
+		if !r.removed && r.delta < threshold {
 			over = append(over, line)
 		}
 	}
