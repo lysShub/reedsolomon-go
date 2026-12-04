@@ -4,7 +4,7 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/lysShub/reedsolomon-go/encodec"
+	"github.com/lysShub/reedsolomon-go/matrix"
 )
 
 var Cache = newCache((1024 * 1024) * 8)
@@ -91,8 +91,8 @@ type cacheval struct {
 }
 
 func newCacheval(para Para) *cacheval {
-	buf := encodec.Pooler.Get(int(para.Groupsize) * int(para.Datasize))
-	n := encodec.Matrix(buf, para.Groupsize, para.Datasize)
+	buf := matrix.Pooler.Get(int(para.Groupsize) * int(para.Datasize))
+	n := matrix.Matrix(buf, para.Groupsize, para.Datasize)
 	return &cacheval{m: buf[:n]}
 }
-func (c *cacheval) release() { encodec.Pooler.Put(c.m) }
+func (c *cacheval) release() { matrix.Pooler.Put(c.m) }

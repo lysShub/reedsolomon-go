@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/lysShub/reedsolomon-go/encodec"
+	"github.com/lysShub/reedsolomon-go/matrix"
 )
 
 func Test_Cache_Base(t *testing.T) {
@@ -29,7 +29,7 @@ func Test_Cache_Base(t *testing.T) {
 
 	// content matches a direct encode
 	exp := make([]byte, int(para.Groupsize)*int(para.Datasize))
-	n := encodec.Matrix(exp, para.Groupsize, para.Datasize)
+	n := matrix.Matrix(exp, para.Groupsize, para.Datasize)
 	if !bytes.Equal(m, exp[:n]) {
 		t.Fatal("cached matrix content mismatch")
 	}
