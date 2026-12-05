@@ -12,7 +12,7 @@ import (
 
 var minCoverage = map[string]float64{
 	"github.com/lysShub/reedsolomon-go":        85,
-	"github.com/lysShub/reedsolomon-go/galois": 70,
+	"github.com/lysShub/reedsolomon-go/galois": 90,
 	"github.com/lysShub/reedsolomon-go/matrix": 95,
 }
 
