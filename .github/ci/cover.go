@@ -16,8 +16,6 @@ var minCoverage = map[string]float64{
 	"github.com/lysShub/reedsolomon-go/matrix": 95,
 }
 
-const defaultMinCoverage = 70
-
 func runTest(mergeDir, name string) bool {
 	steps := [][]string{
 		{"go", "test", "-coverprofile=cover.out", "./..."},
@@ -61,7 +59,9 @@ func checkCover(path string) (string, bool) {
 		v := cov[pkg]
 		limit, ok := minCoverage[pkg]
 		if !ok {
-			limit = defaultMinCoverage
+			fmt.Fprintf(&b, "%-*s  %7.2f%%  %8s  %s\n", max, pkg, v, "-", "MISSING")
+			fail = true
+			continue
 		}
 		status := "ok"
 		if v < limit {
