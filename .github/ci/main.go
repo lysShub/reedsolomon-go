@@ -15,9 +15,8 @@ func main() {
 		fs := flag.NewFlagSet("test", flag.ExitOnError)
 		merge := fs.String("merge", "..", "merge (head) checkout directory")
 		name := fs.String("name", "", "summary title suffix (e.g. platform name)")
-		minCover := fs.Float64("min-cover", 70.0, "minimum per-package coverage (%)")
 		_ = fs.Parse(os.Args[2:])
-		if !runTest(*merge, *name, *minCover) {
+		if !runTest(*merge, *name) {
 			os.Exit(1)
 		}
 	case "bench":

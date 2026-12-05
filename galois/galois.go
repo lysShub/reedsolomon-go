@@ -4,8 +4,6 @@ package galois
 import (
 	"bytes"
 	"encoding/binary"
-
-	_ "golang.org/x/sys/cpu"
 )
 
 func Mul(a, b byte) byte {

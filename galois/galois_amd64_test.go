@@ -5,13 +5,11 @@ package galois
 
 import (
 	"testing"
-
-	"golang.org/x/sys/cpu"
 )
 
 func Test_Vect_GFNI(t *testing.T) {
-	if !cpu.X86.HasAVX512GFNI {
-		t.Skip("AVX512GFNI not supported")
+	if !useGFNI {
+		t.Skip("GFNI not supported")
 	}
 	test_vect(t, vectFuncs{
 		mulVect_gfni,
@@ -22,8 +20,8 @@ func Test_Vect_GFNI(t *testing.T) {
 }
 
 func Benchmark_Vect_GFNI(b *testing.B) {
-	if !cpu.X86.HasAVX512GFNI {
-		b.Skip("AVX512GFNI not supported")
+	if !useGFNI {
+		b.Skip("GFNI not supported")
 	}
 	bench_vect(b, vectFuncs{
 		mulVect_gfni,
