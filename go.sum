@@ -1,3 +1,5 @@
+github.com/klauspost/cpuid/v2 v2.4.2 h1:xRw7IZEsAgVCp6trS/DgWbTAqpixhmywgVgBjYGg1bQ=
+github.com/klauspost/cpuid/v2 v2.4.2/go.mod h1:19jmZ9mjzoF//ddRSUsv0zfBTJWh3QJh9FNxZTMrGxU=
 github.com/lysShub/bytespool-go v0.1.0 h1:kPyzLrS9dxnOJd5Rw50qxBfZAHHc1X81kFD279zNfNc=
 github.com/lysShub/bytespool-go v0.1.0/go.mod h1:jlNRDj5f3He5ARM+LdzTnG9dDcSnxW0vHxZOLIyRM9k=
 github.com/lysShub/debug-go v0.1.1 h1:00m42SnPAlFe9qoyauS005PS0k10JD+Gie/tx54OFN8=

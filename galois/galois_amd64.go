@@ -7,12 +7,12 @@ import (
 	"simd/archsimd"
 	"unsafe"
 
-	"golang.org/x/sys/cpu"
+	"github.com/klauspost/cpuid/v2"
 )
 
 var (
-	useGFNI = cpu.X86.HasAVX512GFNI
-	useSSE2 = cpu.X86.HasSSE2
+	useGFNI = cpuid.CPU.Supports(cpuid.AVX, cpuid.GFNI)
+	useSSE2 = cpuid.CPU.Supports(cpuid.SSE2)
 )
 
 func mulVect(c byte, i, o []byte) {
@@ -63,31 +63,32 @@ func mulVect_gfni(c byte, i, o []byte) {
 	default:
 		iPtr := unsafe.Pointer(unsafe.SliceData(i))
 		oPtr := unsafe.Pointer(unsafe.SliceData(o))
+		if n >= 64 {
+			cVec := archsimd.BroadcastUint8x16(c)
+			for n >= 64 {
+				v0 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*0)))
+				v1 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*1)))
+				v2 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*2)))
+				v3 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*3)))
 
-		cVec := archsimd.BroadcastUint8x64(c)
-		for n >= 256 {
-			v0 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*0)))
-			v1 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*1)))
-			v2 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*2)))
-			v3 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*3)))
+				v0.GaloisFieldMul(cVec).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*0)))
+				v1.GaloisFieldMul(cVec).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*1)))
+				v2.GaloisFieldMul(cVec).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*2)))
+				v3.GaloisFieldMul(cVec).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*3)))
 
-			v0.GaloisFieldMul(cVec).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*0)))
-			v1.GaloisFieldMul(cVec).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*1)))
-			v2.GaloisFieldMul(cVec).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*2)))
-			v3.GaloisFieldMul(cVec).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*3)))
+				iPtr = unsafe.Add(iPtr, 64)
+				oPtr = unsafe.Add(oPtr, 64)
+				n -= 64
+			}
 
-			iPtr = unsafe.Add(iPtr, 256)
-			oPtr = unsafe.Add(oPtr, 256)
-			n -= 256
-		}
+			for n >= 16 {
+				v0 := archsimd.LoadUint8x16Array((*[16]uint8)(iPtr))
+				v0.GaloisFieldMul(cVec).StoreArray((*[16]uint8)(oPtr))
 
-		for n >= 64 {
-			v0 := archsimd.LoadUint8x64Array((*[64]uint8)(iPtr))
-			v0.GaloisFieldMul(cVec).StoreArray((*[64]uint8)(oPtr))
-
-			iPtr = unsafe.Add(iPtr, 64)
-			oPtr = unsafe.Add(oPtr, 64)
-			n -= 64
+				iPtr = unsafe.Add(iPtr, 16)
+				oPtr = unsafe.Add(oPtr, 16)
+				n -= 16
+			}
 		}
 
 		tailI := unsafe.Slice((*uint8)(iPtr), n)
@@ -108,37 +109,38 @@ func mulXorVect_gfni(c byte, i, o []byte) {
 	default:
 		iPtr := unsafe.Pointer(unsafe.SliceData(i))
 		oPtr := unsafe.Pointer(unsafe.SliceData(o))
+		if n >= 64 {
+			cVec := archsimd.BroadcastUint8x16(c)
+			for n >= 64 {
+				v0 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*0)))
+				v1 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*1)))
+				v2 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*2)))
+				v3 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(iPtr, 16*3)))
 
-		cVec := archsimd.BroadcastUint8x64(c)
-		for n >= 256 {
-			v0 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*0)))
-			v1 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*1)))
-			v2 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*2)))
-			v3 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(iPtr, 64*3)))
+				e0 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(oPtr, 16*0)))
+				e1 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(oPtr, 16*1)))
+				e2 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(oPtr, 16*2)))
+				e3 := archsimd.LoadUint8x16Array((*[16]uint8)(unsafe.Add(oPtr, 16*3)))
 
-			e0 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(oPtr, 64*0)))
-			e1 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(oPtr, 64*1)))
-			e2 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(oPtr, 64*2)))
-			e3 := archsimd.LoadUint8x64Array((*[64]uint8)(unsafe.Add(oPtr, 64*3)))
+				v0.GaloisFieldMul(cVec).Xor(e0).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*0)))
+				v1.GaloisFieldMul(cVec).Xor(e1).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*1)))
+				v2.GaloisFieldMul(cVec).Xor(e2).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*2)))
+				v3.GaloisFieldMul(cVec).Xor(e3).StoreArray((*[16]uint8)(unsafe.Add(oPtr, 16*3)))
 
-			v0.GaloisFieldMul(cVec).Xor(e0).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*0)))
-			v1.GaloisFieldMul(cVec).Xor(e1).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*1)))
-			v2.GaloisFieldMul(cVec).Xor(e2).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*2)))
-			v3.GaloisFieldMul(cVec).Xor(e3).StoreArray((*[64]uint8)(unsafe.Add(oPtr, 64*3)))
+				iPtr = unsafe.Add(iPtr, 64)
+				oPtr = unsafe.Add(oPtr, 64)
+				n -= 64
+			}
 
-			iPtr = unsafe.Add(iPtr, 256)
-			oPtr = unsafe.Add(oPtr, 256)
-			n -= 256
-		}
+			for n >= 16 {
+				v0 := archsimd.LoadUint8x16Array((*[16]uint8)(iPtr))
+				e0 := archsimd.LoadUint8x16Array((*[16]uint8)(oPtr))
+				v0.GaloisFieldMul(cVec).Xor(e0).StoreArray((*[16]uint8)(oPtr))
 
-		for n >= 64 {
-			v0 := archsimd.LoadUint8x64Array((*[64]uint8)(iPtr))
-			e0 := archsimd.LoadUint8x64Array((*[64]uint8)(oPtr))
-			v0.GaloisFieldMul(cVec).Xor(e0).StoreArray((*[64]uint8)(oPtr))
-
-			iPtr = unsafe.Add(iPtr, 64)
-			oPtr = unsafe.Add(oPtr, 64)
-			n -= 64
+				iPtr = unsafe.Add(iPtr, 16)
+				oPtr = unsafe.Add(oPtr, 16)
+				n -= 16
+			}
 		}
 
 		tailI := unsafe.Slice((*uint8)(iPtr), n)

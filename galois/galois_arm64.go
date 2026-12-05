@@ -6,10 +6,10 @@ package galois
 import (
 	"simd/archsimd"
 
-	"golang.org/x/sys/cpu"
+	"github.com/klauspost/cpuid/v2"
 )
 
-var useASIMD = cpu.ARM64.HasASIMD
+var useASIMD = cpuid.CPU.Supports(cpuid.ASIMD)
 
 func mulVect(c byte, i, o []byte) {
 	if useASIMD {
