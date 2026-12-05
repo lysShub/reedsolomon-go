@@ -13,12 +13,11 @@ func main() {
 	switch os.Args[1] {
 	case "test":
 		fs := flag.NewFlagSet("test", flag.ExitOnError)
-		master := fs.String("master", "../master", "master (base) checkout directory")
 		merge := fs.String("merge", "..", "merge (head) checkout directory")
 		name := fs.String("name", "", "summary title suffix (e.g. platform name)")
-		threshold := fs.Float64("threshold", -2.0, "coverage delta threshold (%)")
+		minCover := fs.Float64("min-cover", 70.0, "minimum per-package coverage (%)")
 		_ = fs.Parse(os.Args[2:])
-		if !runTest(*master, *merge, *name, *threshold) {
+		if !runTest(*merge, *name, *minCover) {
 			os.Exit(1)
 		}
 	case "bench":

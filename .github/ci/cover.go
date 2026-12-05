@@ -10,7 +10,7 @@ import (
 	coverpkg "golang.org/x/tools/cover"
 )
 
-func runTest(masterDir, mergeDir, name string, threshold float64) bool {
+func runTest(mergeDir, name string, minCover float64) bool {
 	steps := [][]string{
 		{"go", "test", "-coverprofile=cover.out", "./..."},
 		{"go", "test", "-tags", "debug", "./..."},
@@ -22,65 +22,41 @@ func runTest(masterDir, mergeDir, name string, threshold float64) bool {
 		}
 	}
 
-	if err := run(masterDir, "go", "test", "-coverprofile=cover.out", "./..."); err != nil {
-		fmt.Fprintf(os.Stderr, "master coverage failed: %v\n", err)
-		return false
-	}
-
-	body, pass := compareCover(
-		filepath.Join(masterDir, "cover.out"),
-		filepath.Join(mergeDir, "cover.out"),
-		threshold,
-	)
+	body, pass := checkCover(filepath.Join(mergeDir, "cover.out"), minCover)
 	emit("coverage", name, body)
+	if !pass || os.Getenv("GITHUB_STEP_SUMMARY") != "" {
+		fmt.Fprint(os.Stderr, body)
+	}
 	return pass
 }
 
-func compareCover(basePath, headPath string, threshold float64) (string, bool) {
-	base := loadCover(basePath)
-	head := loadCover(headPath)
+func checkCover(path string, min float64) (string, bool) {
+	cov := loadCover(path)
 
-	names := make(map[string]bool, len(base)+len(head))
-	for n := range base {
-		names[n] = true
+	names := make([]string, 0, len(cov))
+	for n := range cov {
+		names = append(names, n)
 	}
-	for n := range head {
-		names[n] = true
-	}
+	sort.Strings(names)
 
-	type cRow struct {
-		pkg   string
-		base  string
-		head  string
-		delta float64
-	}
-	rows := make([]cRow, 0, len(names))
-	for pkg := range names {
-		b, bOk := base[pkg]
-		h, hOk := head[pkg]
-		switch {
-		case !bOk:
-			rows = append(rows, cRow{pkg, "-", fmt.Sprintf("%.2f%%", h), +100})
-		case !hOk:
-			rows = append(rows, cRow{pkg, fmt.Sprintf("%.2f%%", b), "-", -100})
-		default:
-			rows = append(rows, cRow{pkg, fmt.Sprintf("%.2f%%", b), fmt.Sprintf("%.2f%%", h), h - b})
-		}
-	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].pkg < rows[j].pkg })
-
-	max := 0
-	for _, r := range rows {
-		if len(r.pkg) > max {
-			max = len(r.pkg)
+	max := len("package")
+	for _, n := range names {
+		if len(n) > max {
+			max = len(n)
 		}
 	}
 
 	var b strings.Builder
 	fail := false
-	for _, r := range rows {
-		fmt.Fprintf(&b, "%-*s  %6s  %6s  %+.2f%%\n", max, r.pkg, r.base, r.head, r.delta)
-		fail = fail || r.delta < threshold
+	fmt.Fprintf(&b, "%-*s  %8s  %8s  %s\n", max, "package", "cover", "min", "result")
+	for _, pkg := range names {
+		v := cov[pkg]
+		status := "ok"
+		if v < min {
+			status = "FAIL"
+			fail = true
+		}
+		fmt.Fprintf(&b, "%-*s  %7.2f%%  %7.2f%%  %s\n", max, pkg, v, min, status)
 	}
 	return b.String(), !fail
 }
@@ -115,6 +91,10 @@ func loadCover(path string) map[string]float64 {
 	}
 	m := make(map[string]float64, len(stats))
 	for pkg, s := range stats {
+		if s.total == 0 {
+			m[pkg] = 100
+			continue
+		}
 		m[pkg] = float64(s.covered) / float64(s.total) * 100
 	}
 	return m

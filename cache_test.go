@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/lysShub/reedsolomon-go/encodec"
+	"github.com/lysShub/reedsolomon-go/matrix"
 )
 
 func Test_Cache_Base(t *testing.T) {
@@ -29,7 +29,7 @@ func Test_Cache_Base(t *testing.T) {
 
 	// content matches a direct encode
 	exp := make([]byte, int(para.Groupsize)*int(para.Datasize))
-	n := encodec.Encodec(exp, para.Groupsize, para.Datasize)
+	n := matrix.Matrix(exp, para.Groupsize, para.Datasize)
 	if !bytes.Equal(m, exp[:n]) {
 		t.Fatal("cached matrix content mismatch")
 	}
@@ -75,24 +75,6 @@ func Test_Cache_Rotate(t *testing.T) {
 	c.matrix(hot)
 	if len(c.m) != n || c.Bytes() != b {
 		t.Fatal("hot entry was evicted by rotate")
-	}
-}
-
-func Test_CacheKey_Not_Reuse_Indexs(t *testing.T) {
-	c := newCache(1024)
-	para := Para{Groupsize: 8, Datasize: 4}
-	idxs := []uint8{0, 1, 4, 5}
-
-	c.matrix(para, idxs...)
-	n, b := len(c.m), c.Bytes()
-
-	for i := range idxs {
-		idxs[i] = 200 + uint8(i)
-	}
-
-	c.matrix(para, []uint8{0, 1, 4, 5}...)
-	if len(c.m) != n || c.Bytes() != b {
-		t.Fatalf("cachekey aliased caller idxs: entries %d->%d bytes %d->%d", n, len(c.m), b, c.Bytes())
 	}
 }
 

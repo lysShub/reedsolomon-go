@@ -52,8 +52,13 @@ func Pow(a, n byte) byte {
 
 func MulVect(c byte, i, o []byte)    { mulVect(c, i, o) }
 func MulXorVect(c byte, i, o []byte) { mulXorVect(c, i, o) }
+
+func MulVectGo(c byte, i, o []byte)    { mulVect_go(c, i, o) }
+func MulXorVectGo(c byte, i, o []byte) { mulXorVect_go(c, i, o) }
+
 func XorVect(i, o []byte)            { xorVect(i, o) }
 func LastIndex(s []byte, v byte) int { return lastIndex(s, v) }
+
 func mulVect_go(c byte, i, o []byte) {
 	switch c {
 	case 0:

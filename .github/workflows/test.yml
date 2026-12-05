@@ -57,7 +57,7 @@ jobs:
 
       - name: ci test
         working-directory: merge/.github/ci
-        run: go run . test --master ../../../master --merge ../.. --name "${{ matrix.name }}"
+        run: go run . test --merge ../.. --name "${{ matrix.name }}"
 
       - run: git diff --exit-code
         working-directory: merge
