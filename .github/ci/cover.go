@@ -10,7 +10,15 @@ import (
 	coverpkg "golang.org/x/tools/cover"
 )
 
-func runTest(mergeDir, name string, minCover float64) bool {
+var minCoverage = map[string]float64{
+	"github.com/lysShub/reedsolomon-go":        85,
+	"github.com/lysShub/reedsolomon-go/galois": 70,
+	"github.com/lysShub/reedsolomon-go/matrix": 95,
+}
+
+const defaultMinCoverage = 70
+
+func runTest(mergeDir, name string) bool {
 	steps := [][]string{
 		{"go", "test", "-coverprofile=cover.out", "./..."},
 		{"go", "test", "-tags", "debug", "./..."},
@@ -22,7 +30,7 @@ func runTest(mergeDir, name string, minCover float64) bool {
 		}
 	}
 
-	body, pass := checkCover(filepath.Join(mergeDir, "cover.out"), minCover)
+	body, pass := checkCover(filepath.Join(mergeDir, "cover.out"))
 	emit("coverage", name, body)
 	if !pass || os.Getenv("GITHUB_STEP_SUMMARY") != "" {
 		fmt.Fprint(os.Stderr, body)
@@ -30,7 +38,7 @@ func runTest(mergeDir, name string, minCover float64) bool {
 	return pass
 }
 
-func checkCover(path string, min float64) (string, bool) {
+func checkCover(path string) (string, bool) {
 	cov := loadCover(path)
 
 	names := make([]string, 0, len(cov))
@@ -51,12 +59,16 @@ func checkCover(path string, min float64) (string, bool) {
 	fmt.Fprintf(&b, "%-*s  %8s  %8s  %s\n", max, "package", "cover", "min", "result")
 	for _, pkg := range names {
 		v := cov[pkg]
+		limit, ok := minCoverage[pkg]
+		if !ok {
+			limit = defaultMinCoverage
+		}
 		status := "ok"
-		if v < min {
+		if v < limit {
 			status = "FAIL"
 			fail = true
 		}
-		fmt.Fprintf(&b, "%-*s  %7.2f%%  %7.2f%%  %s\n", max, pkg, v, min, status)
+		fmt.Fprintf(&b, "%-*s  %7.2f%%  %7.2f%%  %s\n", max, pkg, v, limit, status)
 	}
 	return b.String(), !fail
 }
